@@ -2,6 +2,6 @@ module github.com/runos-official/sessiongate
 
 go 1.25.0
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require github.com/coder/websocket v1.8.15 // indirect
