@@ -77,7 +77,7 @@ func livePass(t *testing.T, key ed25519.PrivateKey, kid string, mutate func(*pas
 		V: 1, JTI: randomJTI(t),
 		IAT: json.RawMessage(fmt.Sprintf("%d", now)),
 		EXP: json.RawMessage(fmt.Sprintf("%d", now+60)),
-		AID: "rjwrn", CID: "v6b", Sub: "live-test", Kind: pass.KindVMSerial,
+		AID: "acct0", CID: "tst", Sub: "live-test", Kind: pass.KindVMSerial,
 		Org: "https://console.runos.com",
 	}
 	if mutate != nil {

@@ -60,7 +60,7 @@ func (r *recordingTransport) methods() []string {
 
 func claimer(rt *recordingTransport) *LeaseClaimer {
 	return &LeaseClaimer{
-		Base:      "https://10.96.0.1:443",
+		Base:      "https://192.0.2.1:443",
 		Namespace: "runos",
 		Token:     func() (string, error) { return "tok", nil },
 		HTTP:      &http.Client{Transport: rt},

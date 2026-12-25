@@ -76,8 +76,8 @@ func basePayload(kind Kind) map[string]any {
 		"jti":  "0123456789abcdef0123456789abcdef",
 		"iat":  1755800000,
 		"exp":  1755800060,
-		"aid":  "rjwrn",
-		"cid":  "v6b",
+		"aid":  "acct0",
+		"cid":  "tst",
 		"sub":  "GK2xQ7mUeZbN4hVt0pLrYcSd3fA1",
 		"kind": string(kind),
 		"org":  "https://console.runos.com",
@@ -133,8 +133,14 @@ func TestUpdateVectors(t *testing.T) {
 	add("two-segments", "a pass has exactly three segments", "runos_pass_v1."+splitSeg(valid, 1), ErrMalformed)
 	add("four-segments", "a fourth segment must be refused, not ignored", valid+".extra", ErrMalformed)
 	add("empty-payload-segment", "an empty segment is not a payload", "runos_pass_v1..AAAA", ErrMalformed)
+	// The payload of a valid pass, so that the padding is the only thing wrong with it.
+	padded := splitSeg(valid, 1)
+	if len(padded)%4 == 0 {
+		t.Fatal("this payload has no base64 padding, so the padded-base64 vector tests nothing")
+	}
+	padded += strings.Repeat("=", 4-len(padded)%4)
 	add("padded-base64", "a subprotocol value must be an HTTP token and '=' is not one",
-		"runos_pass_v1."+base64.URLEncoding.EncodeToString([]byte(`{"v":1}`))+"."+splitSeg(valid, 2), ErrMalformed)
+		"runos_pass_v1."+padded+"."+splitSeg(valid, 2), ErrMalformed)
 	add("standard-alphabet-base64", "'+' and '/' are not token characters either",
 		"runos_pass_v1.eyJ2Ijox+w."+splitSeg(valid, 2), ErrMalformed)
 	add("prefix-adjacent-version", "a HasPrefix check without the dot accepts runos_pass_v11 and runos_pass_v10",
@@ -184,17 +190,17 @@ func TestUpdateVectors(t *testing.T) {
 	add("payload-trailing-content", "bytes after the object were signed and never read",
 		signRawJSON(`{"v":1}{"v":2}`), ErrPayload)
 	add("unknown-field", "an unknown field is refused, which is what stops a smuggled port",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"},"port":2222}`), ErrPayload)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"},"port":2222}`), ErrPayload)
 	add("unknown-field-in-vm", "and inside the target block too",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde","port":2222}}`), ErrPayload)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde","port":2222}}`), ErrPayload)
 	add("duplicate-key", "two parsers may keep different values for a duplicated key; refuse the shape",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"ws.files","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`), ErrPayload)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"ws.files","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`), ErrPayload)
 	add("duplicate-key-case-variant", "Go matches struct tags case-insensitively, so KIND is a known field and the exact-string duplicate check never saw the pair; the gate decoded vm.ssh from a body whose first kind said ws.files, while both TypeScript verifiers refused it",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"ws.files","KIND":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`), ErrPayload)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"ws.files","KIND":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`), ErrPayload)
 	add("duplicate-key-case-variant-target", "the same trick aimed at the target block, which is the one that decides which machine is reached",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"},"VM":{"ns":"vmgroup-zzzzz","name":"vm-victim"}}`), ErrPayload)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"},"VM":{"ns":"vmgroup-zzzzz","name":"vm-victim"}}`), ErrPayload)
 	add("missing-field", "every field is required",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`), ErrPayload)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","kind":"vm.ssh","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`), ErrPayload)
 	add("wrong-version", "a version 2 body under a v1 prefix", sign(withKey(basePayload(KindVMSSH), "v", 2)), ErrPayload)
 	add("unknown-kind", "a kind the gate does not implement", sign(withKey(basePayload(KindVMSSH), "kind", "vm.rdp")), ErrPayload)
 	add("sub-non-ascii", "a homoglyph subject is a second identity for one person",
@@ -245,11 +251,11 @@ func TestUpdateVectors(t *testing.T) {
 
 	// --- target confusion ------------------------------------------------------------------------
 	add("both-targets", "the interesting version rides a vm block on a ws kind",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"ws.files","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"},"ws":{"svc":"runostty-u1","uid":"u1","user":"dev","dir":"","cmd":""}}`), ErrTarget)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"ws.files","org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"},"ws":{"svc":"runostty-u1","uid":"u1","user":"dev","dir":"","cmd":""}}`), ErrTarget)
 	add("no-target", "a pass with nothing to open",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com"}`), ErrTarget)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com"}`), ErrTarget)
 	add("kind-target-mismatch", "a vm kind carrying a ws block",
-		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","ws":{"svc":"runostty-u1","uid":"u1","user":"dev","dir":"","cmd":""}}`), ErrTarget)
+		signRawJSON(`{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":1755800000,"exp":1755800060,"aid":"acct0","cid":"tst","sub":"u1","kind":"vm.ssh","org":"https://console.runos.com","ws":{"svc":"runostty-u1","uid":"u1","user":"dev","dir":"","cmd":""}}`), ErrTarget)
 	add("ns-kube-system", "a signed pass must not be able to name a cluster namespace",
 		sign(withVM(basePayload(KindVMSSH), "kube-system", "vm-abcde")), ErrTarget)
 	add("ns-traversal", "dot-dot in a namespace",
@@ -337,7 +343,7 @@ func withWS(p map[string]any, svc string) map[string]any {
 
 func numBody(iat, exp string) string {
 	return `{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef","iat":` + iat +
-		`,"exp":` + exp + `,"aid":"rjwrn","cid":"v6b","sub":"u1","kind":"vm.ssh",` +
+		`,"exp":` + exp + `,"aid":"acct0","cid":"tst","sub":"u1","kind":"vm.ssh",` +
 		`"org":"https://console.runos.com","vm":{"ns":"vmgroup-a1b2c","name":"vm-abcde"}}`
 }
 
@@ -377,13 +383,15 @@ func nonCanonicalTail(seg string) string {
 	return seg[:len(seg)-1] + string(alphabet[(idx+1)%64])
 }
 
+// flipLast changes the last byte that the segment decodes to. A and Q both leave the unused bits of
+// the last character zero, so the result is canonical and only the signature is wrong.
 func flipLast(seg string) string {
 	if seg == "" {
 		return seg
 	}
 	b := []byte(seg)
 	if b[len(b)-1] == 'A' {
-		b[len(b)-1] = 'B'
+		b[len(b)-1] = 'Q'
 	} else {
 		b[len(b)-1] = 'A'
 	}

@@ -43,8 +43,8 @@ const testKey = "a1b2c3d4e5f60718=6PLHU7ge_LnZAdyxdSHY_TmGkbTLhZWSaVBjbQ4zXVA"
 
 func goodEnv() map[string]string {
 	return map[string]string{
-		"RUNOS_AID":                "rjwrn",
-		"RUNOS_CID":                "v6b",
+		"RUNOS_AID":                "acct0",
+		"RUNOS_CID":                "tst",
 		"RUNOS_GATE_PUBLIC_KEYS":   testKey,
 		"RUNOS_CONSOLE_ORIGINS":    "https://console.runos.com",
 		"RUNOS_DISABLE_SINGLE_USE": "",
@@ -57,7 +57,7 @@ func TestConfigLoadsWhenEverythingIsPresent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c.aid != "rjwrn" || c.cid != "v6b" || len(c.keys) != 1 || len(c.origins) != 1 {
+		if c.aid != "acct0" || c.cid != "tst" || len(c.keys) != 1 || len(c.origins) != 1 {
 			t.Fatalf("loaded %+v", c)
 		}
 	})

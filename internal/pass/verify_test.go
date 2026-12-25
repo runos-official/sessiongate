@@ -101,7 +101,7 @@ func TestSignThenVerifyRoundTrip(t *testing.T) {
 			// verifier bug rather than a test bug.
 			V: 1, JTI: "0123456789abcdef0123456789abcd" + hexPair(i),
 			IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-			AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: KindVMSSH, Org: "https://console.runos.com",
+			AID: "acct0", CID: "tst", Sub: "u1", Kind: KindVMSSH, Org: "https://console.runos.com",
 			VM: &VMTarget{Namespace: "vmgroup-a1b2c", Name: "vm-abcde"},
 		}
 		token, err := Sign(p, kid, priv)
@@ -126,7 +126,7 @@ func TestPassFromAnotherClusterDoesNotVerify(t *testing.T) {
 	p := &Payload{
 		V: 1, JTI: "0123456789abcdef0123456789abcdef",
 		IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-		AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: KindVMSSH, Org: "https://console.runos.com",
+		AID: "acct0", CID: "tst", Sub: "u1", Kind: KindVMSSH, Org: "https://console.runos.com",
 		VM: &VMTarget{Namespace: "vmgroup-a1b2c", Name: "vm-abcde"},
 	}
 	token, err := Sign(p, kid, priv)
@@ -158,7 +158,7 @@ func TestTwoKeysAreHeldDuringRotation(t *testing.T) {
 		p := &Payload{
 			V: 1, JTI: "0123456789abcdef0123456789abcdef",
 			IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-			AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: KindVMSSH, Org: "https://console.runos.com",
+			AID: "acct0", CID: "tst", Sub: "u1", Kind: KindVMSSH, Org: "https://console.runos.com",
 			VM: &VMTarget{Namespace: "vmgroup-a1b2c", Name: "vm-abcde"},
 		}
 		token, err := Sign(p, tc.kid, tc.priv)

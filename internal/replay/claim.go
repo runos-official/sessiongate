@@ -129,7 +129,7 @@ func (m *Memory) Len() int {
 
 // LeaseClaimer creates one Lease per pass against the Kubernetes API.
 type LeaseClaimer struct {
-	// Base is the apiserver, e.g. https://10.96.0.1:443.
+	// Base is the apiserver, e.g. https://192.0.2.1:443.
 	Base string
 	// Namespace holds the pass leases. One fixed namespace: a claim that could name its own
 	// namespace is a claim two passes can avoid colliding in.

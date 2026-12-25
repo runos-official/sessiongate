@@ -108,7 +108,7 @@ func (u *Upstream) DialVM(ctx context.Context, p *pass.Payload) (*websocket.Conn
 		HTTPHeader: http.Header{"Authorization": {"Bearer " + token}},
 		// No subprotocols, and the reason is not the one you would guess.
 		//
-		// MEASURED 2026-08-21 against KubeVirt 1.9 on cluster v6b, on console, vnc and
+		// MEASURED 2026-08-21 against KubeVirt 1.9 on a test cluster, on console, vnc and
 		// portforward/22/tcp, with the same coder/websocket this file uses:
 		//
 		//	offer nothing            -> 101, server names nothing

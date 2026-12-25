@@ -43,7 +43,7 @@ func TestPlainDuplicatesStillRefusedAndCleanBodiesStillPass(t *testing.T) {
 		t.Error("an exact duplicate was accepted")
 	}
 	clean := `{"v":1,"kid":"a1b2c3d4e5f60718","jti":"0123456789abcdef0123456789abcdef",` +
-		`"iat":1,"exp":2,"aid":"rjwrn","cid":"v6b","sub":"me","kind":"vm.ssh",` +
+		`"iat":1,"exp":2,"aid":"acct0","cid":"tst","sub":"me","kind":"vm.ssh",` +
 		`"org":"https://console.runos.com","vm":{"ns":"vmgroup-aaaaa","name":"v"}}`
 	if err := rejectDuplicateKeys([]byte(clean)); err != nil {
 		t.Errorf("a legitimate payload was refused: %v", err)

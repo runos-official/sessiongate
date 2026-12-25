@@ -37,7 +37,7 @@ func harness(t *testing.T) (ed25519.PrivateKey, Config, func() time.Time) {
 
 	return ed25519.NewKeyFromSeed(seed),
 		Config{
-			AID: "rjwrn", CID: "v6b",
+			AID: "acct0", CID: "tst",
 			Keys:           pass.Keys{vf.KID: ed25519.PublicKey(pub)},
 			AllowedOrigins: []string{"https://console.runos.com"},
 			Skew:           30 * time.Second,
@@ -50,7 +50,7 @@ func signVM(t *testing.T, key ed25519.PrivateKey, mutate func(p *pass.Payload)) 
 	p := &pass.Payload{
 		V: 1, JTI: "0123456789abcdef0123456789abcdef",
 		IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-		AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: pass.KindVMSSH, Org: "https://console.runos.com",
+		AID: "acct0", CID: "tst", Sub: "u1", Kind: pass.KindVMSSH, Org: "https://console.runos.com",
 		VM: &pass.VMTarget{Namespace: "vmgroup-a1b2c", Name: "vm-abcde"},
 	}
 	if mutate != nil {
@@ -70,7 +70,7 @@ func signWithKid(t *testing.T, key ed25519.PrivateKey, kid string) string {
 	p := &pass.Payload{
 		V: 1, JTI: "0123456789abcdef0123456789abcdef",
 		IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-		AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: pass.KindVMSSH, Org: "https://console.runos.com",
+		AID: "acct0", CID: "tst", Sub: "u1", Kind: pass.KindVMSSH, Org: "https://console.runos.com",
 		VM: &pass.VMTarget{Namespace: "vmgroup-a1b2c", Name: "vm-abcde"},
 	}
 	token, err := pass.Sign(p, kid, key)

@@ -12,7 +12,7 @@ func wsPass(svc, user, dir, cmd string) *pass.Payload {
 	return &pass.Payload{
 		V: 1, KID: "a1b2c3d4e5f60718", JTI: "0123456789abcdef0123456789abcdef",
 		IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-		AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: pass.KindWSTerminal, Org: "o",
+		AID: "acct0", CID: "tst", Sub: "u1", Kind: pass.KindWSTerminal, Org: "o",
 		WS: &pass.WSTarget{Service: svc, UID: "u1", User: user, Dir: dir, Cmd: cmd},
 	}
 }

@@ -8,13 +8,13 @@ import (
 	"github.com/runos-official/sessiongate/internal/pass"
 )
 
-const apiHost = "10.96.0.1:443"
+const apiHost = "192.0.2.1:443"
 
 func vmPass(kind pass.Kind, ns, name string) *pass.Payload {
 	return &pass.Payload{
 		V: 1, KID: "a1b2c3d4e5f60718", JTI: "0123456789abcdef0123456789abcdef",
 		IAT: json.RawMessage("1755800000"), EXP: json.RawMessage("1755800060"),
-		AID: "rjwrn", CID: "v6b", Sub: "u1", Kind: kind, Org: "https://console.runos.com",
+		AID: "acct0", CID: "tst", Sub: "u1", Kind: kind, Org: "https://console.runos.com",
 		VM: &pass.VMTarget{Namespace: ns, Name: name},
 	}
 }
@@ -31,9 +31,9 @@ func TestSubresourceURLsAreExact(t *testing.T) {
 		kind pass.Kind
 		want string
 	}{
-		{pass.KindVMSerial, "wss://10.96.0.1:443/apis/subresources.kubevirt.io/v1/namespaces/vmgroup-a1b2c/virtualmachineinstances/vm-abcde/console"},
-		{pass.KindVMVNC, "wss://10.96.0.1:443/apis/subresources.kubevirt.io/v1/namespaces/vmgroup-a1b2c/virtualmachineinstances/vm-abcde/vnc"},
-		{pass.KindVMSSH, "wss://10.96.0.1:443/apis/subresources.kubevirt.io/v1/namespaces/vmgroup-a1b2c/virtualmachineinstances/vm-abcde/portforward/22/tcp"},
+		{pass.KindVMSerial, "wss://192.0.2.1:443/apis/subresources.kubevirt.io/v1/namespaces/vmgroup-a1b2c/virtualmachineinstances/vm-abcde/console"},
+		{pass.KindVMVNC, "wss://192.0.2.1:443/apis/subresources.kubevirt.io/v1/namespaces/vmgroup-a1b2c/virtualmachineinstances/vm-abcde/vnc"},
+		{pass.KindVMSSH, "wss://192.0.2.1:443/apis/subresources.kubevirt.io/v1/namespaces/vmgroup-a1b2c/virtualmachineinstances/vm-abcde/portforward/22/tcp"},
 	} {
 		target, err := Resolve(vmPass(tc.kind, "vmgroup-a1b2c", "vm-abcde"))
 		if err != nil {
