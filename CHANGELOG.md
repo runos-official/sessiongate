@@ -13,6 +13,10 @@ as the GitHub release notes, so every released version needs a section here.
 
 - The gate builds with Go 1.26.12 instead of Go 1.26.11 (GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051, GO-2026-7052).
 
+## v0.1.3-rc.1
+
+This hidden release candidate carries the Go 1.26.12 build only. The gate's behaviour does not change.
+
 ## v0.1.2
 
 ### Security
