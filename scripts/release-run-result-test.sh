@@ -5,19 +5,18 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
-# `watch` always fails, as it does when the connection drops. Each `view` of the
-# status takes the next line of the file answers, and the last line stays.
+# Each `view` of the status takes the next line of the file answers, and the last
+# line stays. `watch` is not used: it fails when the connection drops, and it can hang.
 cat > "$TMP/gh" <<'GH'
 #!/usr/bin/env bash
 case "$*" in
-  "run watch"*) exit 1 ;;
   *"--json jobs"*) echo "failed job: image, step: Push" ;;
   *"--json status,conclusion"*)
     answer="$(head -1 "$GH_ANSWERS")"
     if [ "$(wc -l < "$GH_ANSWERS")" -gt 1 ]; then
       tail -n +2 "$GH_ANSWERS" > "$GH_ANSWERS.next"; mv "$GH_ANSWERS.next" "$GH_ANSWERS"
     fi
-    [ "$answer" != "no answer" ] || exit 1
+    [ "$answer" != "no answer" ] || { echo "gh: no connection" >&2; exit 1; }
     echo "$answer" ;;
 esac
 GH
@@ -38,12 +37,13 @@ expect() {
   fi
 }
 
-expect "a run that goes on after the watch broke, and succeeds" 0 "4711 succeeded" 60 \
+expect "a run that goes on after a request without an answer, and succeeds" 0 "4711 succeeded" 60 \
   "in_progress " "no answer" "queued " "completed success"
+expect "an end without a conclusion is no verdict yet" 0 "4711 succeeded" 60 "completed " "completed success"
 expect "a run that fails names the job and the step" 1 "failed job: image, step: Push" 60 \
   "in_progress " "completed failure"
 expect "a cancelled run is no success" 1 "ended with: cancelled" 60 "completed cancelled"
 expect "a run without an end gives no verdict" 1 "gave no verdict in 0s (last answer: in_progress" 0 "in_progress "
-expect "GitHub never answers" 1 "last answer: none" 0 "no answer"
+expect "GitHub never answers" 1 "last answer: none, last error: gh: no connection" 0 "no answer"
 
 exit "$failed"

@@ -81,12 +81,12 @@ cd "$REPO_ROOT"
 # no branch. A release runs them on the tree that it tags (step 2).
 code_gates() {
   # ---- Leak gate: internal identifiers (PUBLIC repo) -------------------------
-  # The floor above covers CREDENTIAL shapes in the payload diff. This gate covers
+  # A release also scans its payload diff for CREDENTIAL shapes (the floor). This gate covers
   # the other half of the rule, INTERNAL IDENTIFIERS (lab machine names, account
   # ids, IP address literals), and it reads the WHOLE TRACKED TREE, not the diff,
   # because a public repo publishes the tree and not just the newest commits.
   #
-  # It runs here, after the checkout, and not in Preflight: the tree scan has to
+  # A release runs it after the checkout, and not in Preflight: the tree scan has to
   # read the branch being released, so running it earlier would scan whatever
   # branch the operator happened to be standing on.
   #
@@ -131,7 +131,9 @@ code_gates() {
 
 if [[ "$CODE_GATES_ONLY" == "true" ]]; then
   code_gates
-  printf "${GREEN}Code gates passed on %s.${NC} No release was checked.\n" "$(git rev-parse --short HEAD)"
+  CHECKED="$(git rev-parse --short HEAD)"
+  [[ -z "$(git status --porcelain)" ]] || CHECKED="$CHECKED with local changes"
+  printf "${GREEN}Code gates passed on %s.${NC} No release was checked.\n" "$CHECKED"
   exit 0
 fi
 

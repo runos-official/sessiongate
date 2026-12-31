@@ -22,6 +22,7 @@ cat > "$TMP/git" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
   fetch|push|tag|checkout|ls-remote|merge) echo "RELEASE git $*" >> "$CALLS"; exit 1 ;;
+  status) echo "${CHANGED:-}"; exit 0 ;;
 esac
 exec "$REAL_GIT" "$@"
 STUB
@@ -44,6 +45,7 @@ expect() {
 expect "no argument at all is refused" 1 "usage:"
 expect "an empty version runs the code gates" 0 "No release was checked" "" --check
 expect "so does --check alone" 0 "No release was checked" --check
+CHANGED=" M file" expect "local changes are named" 0 "with local changes." "" --check
 BROKEN="go test" expect "a failing test fails the code gates" 1 "go test failed" "" --check
 expect "an empty version without --check is refused" 1 "usage:" ""
 expect "swapped arguments are refused" 1 "usage:" --check v1.2.3
