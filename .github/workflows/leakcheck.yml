@@ -56,3 +56,6 @@ jobs:
 
       - name: Test how a release run is judged
         run: bash scripts/release-run-result-test.sh
+
+      - name: Test the code-gates-only mode of the release script
+        run: bash scripts/release-code-gates-test.sh

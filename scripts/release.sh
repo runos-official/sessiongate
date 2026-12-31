@@ -5,6 +5,7 @@
 # Usage:
 #   scripts/release.sh v0.2.0          # full release
 #   scripts/release.sh v0.2.0 --check  # run every gate, stop before tag/push (no side effects)
+#   scripts/release.sh --check         # code gates only, on the current checkout. It checks no release
 #   make release RELEASE_VERSION=v0.2.0
 #
 # What it does, in order (any failure aborts before the tag is created):
@@ -60,12 +61,79 @@ CHECK_ONLY="false"
 [[ "${2:-}" == "--check" || "${1:-}" == "--check" ]] && CHECK_ONLY="true"
 [[ "$VERSION" == "--check" ]] && VERSION=""
 
-[[ -n "$VERSION" ]] || die "usage: scripts/release.sh vX.Y.Z [--check]"
-[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || \
+# The mode is decided once, here. --check with an empty or absent version runs the
+# code gates only, on the current checkout. --check followed by a version is refused:
+# somebody who swaps the two must not get a pass that checked no release.
+USAGE="usage: scripts/release.sh vX.Y.Z [--check], or scripts/release.sh --check for the code gates only"
+CODE_GATES_ONLY="false"
+[[ "${1:-}" == "--check" && -n "${2:-}" ]] && die "$USAGE"
+if [[ -z "$VERSION" ]]; then
+  [[ "$CHECK_ONLY" == "true" ]] || die "$USAGE"
+  CODE_GATES_ONLY="true"
+elif [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
   die "VERSION must look like v0.2.0 (got '$VERSION')"
+fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
+
+# The checks of the code itself. They read the checked-out tree, need no gh and move
+# no branch. A release runs them on the tree that it tags (step 2).
+code_gates() {
+  # ---- Leak gate: internal identifiers (PUBLIC repo) -------------------------
+  # The floor above covers CREDENTIAL shapes in the payload diff. This gate covers
+  # the other half of the rule, INTERNAL IDENTIFIERS (lab machine names, account
+  # ids, IP address literals), and it reads the WHOLE TRACKED TREE, not the diff,
+  # because a public repo publishes the tree and not just the newest commits.
+  #
+  # It runs here, after the checkout, and not in Preflight: the tree scan has to
+  # read the branch being released, so running it earlier would scan whatever
+  # branch the operator happened to be standing on.
+  #
+  # It is a ratchet, not a blanket ban: findings already recorded in
+  # scripts/leakcheck.baseline pass, anything NEW fails. That is deliberate. A
+  # blanket ban on a repo that already carries published violations would block
+  # every commit and get the gate switched off within a day.
+  #
+  # This gate CANNOT be skipped. The pre-commit hook in .githooks/ runs the same
+  # checker over the staged diff and CAN be skipped with --no-verify, which is why
+  # this one exists.
+  step "Leak gate (public repo, whole tree)"
+  command -v python3 >/dev/null 2>&1 || die "python3 is required for the leak gate"
+  if ! LEAK_OUTPUT="$(python3 "$REPO_ROOT/scripts/leakcheck.py" 2>&1)"; then
+    printf '%s\n' "$LEAK_OUTPUT" >&2
+    die "leak gate failed (public repo): remove the identifiers above before releasing. Do not hand-edit scripts/leakcheck.baseline."
+  fi
+  ok "$(printf '%s' "$LEAK_OUTPUT" | tail -1)"
+
+  # ---- Scannability gate: leakcheck must be able to READ every tracked file ---
+  # The gate above only fully reads UTF-8 text. Up to checker 1.1.0 it SKIPPED
+  # anything else in silence. From 1.2.0 it recovers printable runs from the raw
+  # bytes, which is best effort and not a scan: measured on 1.2.0, a token in a
+  # UTF-32 file and a token broken up by NUL bytes both passed it with exit 0.
+  #
+  # So a tracked file leakcheck cannot read is a hole in the gate above, and this
+  # turns it into a hard failure. A file that has to stay unreadable is declared
+  # in ALLOWED in scripts/unscannable_check.py, with a reason, by somebody who
+  # has read it. This gate CANNOT be skipped either.
+  step "Scannability gate (leakcheck must be able to read every tracked file)"
+  if ! SCAN_OUTPUT="$(python3 "$REPO_ROOT/scripts/unscannable_check.py" 2>&1)"; then
+    printf '%s\n' "$SCAN_OUTPUT" >&2
+    die "scannability gate failed (public repo): leakcheck cannot read the files above, so it did not really scan them."
+  fi
+  ok "$(printf '%s' "$SCAN_OUTPUT" | tail -1)"
+
+  step "Format"; UNFORMATTED="$(gofmt -l .)"; [[ -z "$UNFORMATTED" ]] || { printf '%s\n' "$UNFORMATTED" >&2; die "gofmt -l reported files"; }; ok "gofmt"
+  step "Build";  CGO_ENABLED=0 go build ./... || die "go build failed"; ok "go build"
+  step "Vet";    go vet ./...                  || die "go vet failed";   ok "go vet"
+  step "Test";   CGO_ENABLED=1 go test -race ./... || die "go test failed"; ok "go test"
+}
+
+if [[ "$CODE_GATES_ONLY" == "true" ]]; then
+  code_gates
+  printf "${GREEN}Code gates passed on %s.${NC} No release was checked.\n" "$(git rev-parse --short HEAD)"
+  exit 0
+fi
 
 # =============================================================================
 # 1. Preflight
@@ -200,53 +268,7 @@ ok "no secret-shaped content in release payload"
 ORIGINAL_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 git checkout --quiet "$INTEGRATION_BRANCH"
 
-# ---- Leak gate: internal identifiers (PUBLIC repo) -------------------------
-# The floor above covers CREDENTIAL shapes in the payload diff. This gate covers
-# the other half of the rule, INTERNAL IDENTIFIERS (lab machine names, account
-# ids, IP address literals), and it reads the WHOLE TRACKED TREE, not the diff,
-# because a public repo publishes the tree and not just the newest commits.
-#
-# It runs here, after the checkout, and not in Preflight: the tree scan has to
-# read the branch being released, so running it earlier would scan whatever
-# branch the operator happened to be standing on.
-#
-# It is a ratchet, not a blanket ban: findings already recorded in
-# scripts/leakcheck.baseline pass, anything NEW fails. That is deliberate. A
-# blanket ban on a repo that already carries published violations would block
-# every commit and get the gate switched off within a day.
-#
-# This gate CANNOT be skipped. The pre-commit hook in .githooks/ runs the same
-# checker over the staged diff and CAN be skipped with --no-verify, which is why
-# this one exists.
-step "Leak gate (public repo, whole tree)"
-command -v python3 >/dev/null 2>&1 || die "python3 is required for the leak gate"
-if ! LEAK_OUTPUT="$(python3 "$REPO_ROOT/scripts/leakcheck.py" 2>&1)"; then
-  printf '%s\n' "$LEAK_OUTPUT" >&2
-  die "leak gate failed (public repo): remove the identifiers above before releasing. Do not hand-edit scripts/leakcheck.baseline."
-fi
-ok "$(printf '%s' "$LEAK_OUTPUT" | tail -1)"
-
-# ---- Scannability gate: leakcheck must be able to READ every tracked file ---
-# The gate above only fully reads UTF-8 text. Up to checker 1.1.0 it SKIPPED
-# anything else in silence. From 1.2.0 it recovers printable runs from the raw
-# bytes, which is best effort and not a scan: measured on 1.2.0, a token in a
-# UTF-32 file and a token broken up by NUL bytes both passed it with exit 0.
-#
-# So a tracked file leakcheck cannot read is a hole in the gate above, and this
-# turns it into a hard failure. A file that has to stay unreadable is declared
-# in ALLOWED in scripts/unscannable_check.py, with a reason, by somebody who
-# has read it. This gate CANNOT be skipped either.
-step "Scannability gate (leakcheck must be able to read every tracked file)"
-if ! SCAN_OUTPUT="$(python3 "$REPO_ROOT/scripts/unscannable_check.py" 2>&1)"; then
-  printf '%s\n' "$SCAN_OUTPUT" >&2
-  die "scannability gate failed (public repo): leakcheck cannot read the files above, so it did not really scan them."
-fi
-ok "$(printf '%s' "$SCAN_OUTPUT" | tail -1)"
-
-step "Format"; UNFORMATTED="$(gofmt -l .)"; [[ -z "$UNFORMATTED" ]] || { printf '%s\n' "$UNFORMATTED" >&2; die "gofmt -l reported files"; }; ok "gofmt"
-step "Build";  CGO_ENABLED=0 go build ./... || die "go build failed"; ok "go build"
-step "Vet";    go vet ./...                  || die "go vet failed";   ok "go vet"
-step "Test";   CGO_ENABLED=1 go test -race ./... || die "go test failed"; ok "go test"
+code_gates
 
 if [[ "$CHECK_ONLY" == "true" ]]; then
   git checkout --quiet "$ORIGINAL_BRANCH"
