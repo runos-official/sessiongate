@@ -278,8 +278,7 @@ while [[ -z "$RUN_ID" && $waited -lt 60 ]]; do
 done
 [[ -n "$RUN_ID" ]] || die "could not find a Release run for $VERSION (check: gh run list --workflow=$RELEASE_WORKFLOW)"
 ok "run $RUN_ID"
-gh run watch "$RUN_ID" --exit-status >/dev/null 2>&1 || \
-  die "Release workflow run $RUN_ID failed (inspect: gh run view $RUN_ID --log-failed)"
+bash scripts/release-run-result.sh "$RUN_ID" || die "Release workflow run $RUN_ID did not succeed (see above)"
 ok "Release workflow succeeded"
 
 # =============================================================================

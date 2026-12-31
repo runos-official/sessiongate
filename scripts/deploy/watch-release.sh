@@ -28,7 +28,7 @@ echo "watching run $run_id of $RELEASE_WORKFLOW for $TAG (the same run the publi
 fm_release_run_facts "$run_id"
 
 rc=0
-gh run watch "$run_id" --exit-status >/dev/null 2>&1 || rc=$?
+bash "$HERE/../release-run-result.sh" "$run_id" || rc=$?
 fm_release_run_facts "$run_id"
 if [ "$rc" -ne 0 ]; then
   echo "release workflow run $run_id did not succeed; last failed log lines:"

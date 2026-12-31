@@ -53,3 +53,6 @@ jobs:
       # The checker's own tests: what it must catch and what it must not.
       - name: Test the checker itself
         run: python3 scripts/leakcheck_test.py
+
+      - name: Test how a release run is judged
+        run: bash scripts/release-run-result-test.sh
